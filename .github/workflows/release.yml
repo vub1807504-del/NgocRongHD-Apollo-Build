@@ -45,6 +45,11 @@ jobs:
             exit 1
           fi
 
+      - name: Embed Ngoc Rong game JAR
+        run: |
+          mkdir -p app/src/main/assets
+          cp game/Ngoc_Rong_HD_By_KKrot_v2.0.6.jar app/src/main/assets/Ngoc_Rong_HD_By_KKrot_v2.0.6.jar
+
       - name: Build debug APK
         run: |
           chmod +x gradlew

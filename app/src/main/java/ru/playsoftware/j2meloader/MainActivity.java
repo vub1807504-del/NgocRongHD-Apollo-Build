@@ -35,6 +35,9 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.PreferenceManager;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 
 import ru.playsoftware.j2meloader.applist.AppListModel;
@@ -76,6 +79,9 @@ public class MainActivity extends BaseActivity {
 			if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
 				uri = intent.getData();
 			}
+			if (uri == null) {
+				uri = getBundledGameUri();
+			}
 			AppsListFragment fragment = AppsListFragment.newInstance(uri);
 			getSupportFragmentManager().beginTransaction()
 					.replace(R.id.container, fragment).commit();
@@ -91,6 +97,32 @@ public class MainActivity extends BaseActivity {
 			preferences.edit().putBoolean(PREF_STORAGE_WARNING_SHOWN, true).apply();
 		}
 		setVolumeControlStream(AudioManager.STREAM_MUSIC);
+	}
+
+
+	private Uri getBundledGameUri() {
+		android.content.SharedPreferences prefs =
+				getSharedPreferences("bundled_game", MODE_PRIVATE);
+		if (prefs.getBoolean("installer_requested", false)) {
+			return null;
+		}
+		File bundledJar = new File(getCacheDir(), "Ngoc_Rong_HD_By_KKrot_v2.0.6.jar");
+		if (!bundledJar.isFile() || bundledJar.length() == 0) {
+			try (InputStream in = getAssets().open("Ngoc_Rong_HD_By_KKrot_v2.0.6.jar");
+				 FileOutputStream out = new FileOutputStream(bundledJar)) {
+				byte[] buffer = new byte[64 * 1024];
+				int length;
+				while ((length = in.read(buffer)) != -1) {
+					out.write(buffer, 0, length);
+				}
+			} catch (IOException e) {
+				Toast.makeText(this, "Không đọc được dữ liệu game: " + e.getMessage(),
+						Toast.LENGTH_LONG).show();
+				return null;
+			}
+		}
+		prefs.edit().putBoolean("installer_requested", true).apply();
+		return Uri.fromFile(bundledJar);
 	}
 
 	private void checkAndCreateDirs() {
